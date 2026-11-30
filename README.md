@@ -12,6 +12,10 @@ python -m clipvert "https://www.youtube.com/watch?v=..." --clips 3
 
 ## 演示
 
+**上线演示（网页版实拍，21 秒）**：上传一个视频 → 进度条跑完 → 3 条带字幕的竖屏片直接出。YouTube：https://youtube.com/shorts/874yJId-8SM
+
+<video src="https://github.com/kx6915/clipvert/raw/main/demo/launch_short.mp4" controls width="360"></video>
+
 一段 95 秒的中文演讲，一条命令出 3 条竖屏片（whisper `base`，CPU 上约 65 秒）：
 
 ![demo clip](demo/poster.png)
