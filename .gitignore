@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+clips/
+*.mp4
+*.wav
+*.ass
+*.srt
+.DS_Store

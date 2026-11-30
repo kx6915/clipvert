@@ -1,0 +1,4 @@
+yt-dlp
+faster-whisper>=1.2,<2
+av>=11,<14
+numpy>=1.26,<3
