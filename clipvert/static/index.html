@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipVert · 竖剪 — 粘贴链接，2 分钟出竖屏字幕切片</title>
+<style>
+  :root { --bg:#0f172a; --card:#1e293b; --line:#334155; --text:#f1f5f9;
+          --muted:#94a3b8; --accent:#38bdf8; --accent2:#facc15; --ok:#4ade80; --err:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+         font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-size:28px; margin:0 0 4px; }
+  h1 span { color:var(--accent); }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  label { display:block; font-size:13px; color:var(--muted); margin:14px 0 6px; }
+  label:first-child { margin-top:0; }
+  input[type=text], input[type=number], select {
+    width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--line);
+    background:#0b1220; color:var(--text); font-size:15px; }
+  input[type=file] { width:100%; font-size:14px; color:var(--muted); }
+  .row { display:flex; gap:12px; }
+  .row > div { flex:1; }
+  button { margin-top:18px; width:100%; padding:12px; border:0; border-radius:8px;
+    background:var(--accent); color:#082f49; font-size:16px; font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .bar { height:10px; background:#0b1220; border-radius:6px; overflow:hidden; margin-top:10px; }
+  .bar > div { height:100%; background:var(--accent); width:0%; transition:width .4s; }
+  .step { color:var(--muted); font-size:14px; margin-top:8px; }
+  .err { color:var(--err); margin-top:10px; font-size:14px; }
+  .clip { border-top:1px solid var(--line); padding-top:16px; margin-top:16px; }
+  .clip h3 { margin:0 0 4px; font-size:17px; }
+  .clip .meta { color:var(--muted); font-size:13px; margin-bottom:10px; }
+  video { width:100%; max-width:360px; border-radius:8px; background:#000; display:block; }
+  .dl a { color:var(--accent); margin-right:14px; font-size:14px; }
+  .hint { color:var(--muted); font-size:13px; line-height:1.7; }
+  .hint b { color:var(--text); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>ClipVert <span>· 竖剪</span></h1>
+  <p class="sub">粘贴链接，2 分钟出竖屏字幕切片。免费、本地、中文优先。</p>
+
+  <div class="card">
+    <form id="jobForm">
+      <label>视频链接（YouTube / Twitch / Kick……）</label>
+      <input type="text" id="source" placeholder="https://www.youtube.com/watch?v=...">
+      <label>或者上传本地视频文件</label>
+      <input type="file" id="file" accept="video/*">
+      <div class="row">
+        <div><label>出几条片</label><input type="number" id="clips" value="3" min="1" max="10"></div>
+        <div><label>最短（秒）</label><input type="number" id="min_len" value="30" min="10" max="120"></div>
+        <div><label>最长（秒）</label><input type="number" id="max_len" value="60" min="15" max="180"></div>
+      </div>
+      <div class="row">
+        <div><label>转录语言</label>
+          <select id="lang"><option value="">自动识别</option><option value="zh">中文</option><option value="en">English</option></select></div>
+        <div><label>Whisper 模型</label>
+          <select id="model"><option value="tiny">tiny（最快）</option><option value="base" selected>base（推荐）</option><option value="small">small（更准）</option><option value="medium">medium（慢）</option></select></div>
+        <div><label>中文字形</label>
+          <select id="script"><option value="hans" selected>简体</option><option value="hant">繁体</option></select></div>
+      </div>
+      <button type="submit" id="submitBtn">开始出片</button>
+    </form>
+  </div>
+
+  <div class="card" id="statusCard" style="display:none">
+    <div class="step" id="stepText">排队中</div>
+    <div class="bar"><div id="barFill"></div></div>
+    <div class="err" id="errText"></div>
+    <div id="results"></div>
+  </div>
+
+  <div class="card">
+    <div class="hint">
+      <b>怎么用：</b>贴链接或上传文件 → 等转录和选段 → 逐条预览、下载 MP4 和 SRT。<br>
+      <b>出片逻辑：</b>本地 Whisper 转录 → 说话密度、音量突变、钩子词三路打分 → 起止对齐句子边界 → 裁成 1080x1920，逐词高亮字幕烧入。<br>
+      <b>注意：</b>本服务默认只监听本机；YouTube 在机房 IP 上可能要求登录验证，遇到请用本地文件或浏览器 cookies。
+    </div>
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('jobForm');
+const statusCard = document.getElementById('statusCard');
+const stepText = document.getElementById('stepText');
+const barFill = document.getElementById('barFill');
+const errText = document.getElementById('errText');
+const results = document.getElementById('results');
+const submitBtn = document.getElementById('submitBtn');
+let timer = null;
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const source = document.getElementById('source').value.trim();
+  const file = document.getElementById('file').files[0];
+  if (!source && !file) { alert('请粘贴链接或上传一个视频文件'); return; }
+  submitBtn.disabled = true;
+  submitBtn.textContent = '处理中…';
+  statusCard.style.display = 'block';
+  results.innerHTML = '';
+  errText.textContent = '';
+  const fd = new FormData();
+  fd.append('source', source);
+  if (file) fd.append('file', file);
+  fd.append('clips', document.getElementById('clips').value);
+  fd.append('min_len', document.getElementById('min_len').value);
+  fd.append('max_len', document.getElementById('max_len').value);
+  fd.append('lang', document.getElementById('lang').value);
+  fd.append('model', document.getElementById('model').value);
+  fd.append('script', document.getElementById('script').value);
+  const res = await fetch('/api/jobs', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (data.error) {
+    errText.textContent = data.error;
+    submitBtn.disabled = false;
+    submitBtn.textContent = '开始出片';
+    return;
+  }
+  poll(data.id);
+});
+
+function poll(id) {
+  if (timer) clearInterval(timer);
+  timer = setInterval(async () => {
+    const res = await fetch('/api/jobs/' + id);
+    const j = await res.json();
+    if (j.error) { errText.textContent = j.error; clearInterval(timer); resetBtn(); return; }
+    stepText.textContent = j.step + '（' + j.progress + '%）';
+    barFill.style.width = j.progress + '%';
+    if (j.status === 'done') {
+      clearInterval(timer);
+      resetBtn();
+      renderClips(id, j.clips);
+    } else if (j.status === 'error') {
+      clearInterval(timer);
+      resetBtn();
+      errText.textContent = '失败：' + (j.error || '未知错误');
+    }
+  }, 2000);
+}
+
+function resetBtn() {
+  submitBtn.disabled = false;
+  submitBtn.textContent = '开始出片';
+}
+
+function renderClips(id, clips) {
+  if (!clips.length) { results.innerHTML = '<p class="step">没有找到合适的片段。</p>'; return; }
+  results.innerHTML = clips.map(c => `
+    <div class="clip">
+      <h3>${c.index}. ${esc(c.title)}</h3>
+      <div class="meta">${c.start}s – ${c.end}s · ${c.duration}s · 得分 ${c.score}</div>
+      <video controls preload="metadata" src="/api/jobs/${id}/files/${c.file}"></video>
+      <div class="dl">
+        <a href="/api/jobs/${id}/files/${c.file}" download>下载 MP4</a>
+        <a href="/api/jobs/${id}/files/${c.srt}" download>下载字幕 SRT</a>
+      </div>
+    </div>`).join('');
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
