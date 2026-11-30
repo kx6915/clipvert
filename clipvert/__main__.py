@@ -44,6 +44,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--min-len", type=float, default=30, help="min clip length in seconds")
     ap.add_argument("--max-len", type=float, default=60, help="max clip length in seconds")
     ap.add_argument("--lang", default=None, help="transcription language, e.g. zh (default: auto)")
+    ap.add_argument("--script", default="hans", choices=["hans", "hant"],
+                    help="Chinese script: hans (Simplified, default) or hant (keep Traditional)")
     ap.add_argument("--model", default="base",
                     help="whisper model: tiny/base/small/medium/large-v3 (default base)")
     ap.add_argument("--out", default="clips", help="output directory (default ./clips)")
@@ -64,7 +66,8 @@ def main(argv: list[str] | None = None) -> int:
         extract_audio(video, wav)
 
         print(f"[3/5] transcribing locally (whisper {args.model})")
-        words, _segments, lang = transcribe(wav, model=args.model, language=args.lang)
+        words, _segments, lang = transcribe(wav, model=args.model, language=args.lang,
+                                            script=args.script)
         print(f"    detected language: {lang}, {len(words)} words")
         if not words:
             print("no speech found in the source; nothing to clip.")

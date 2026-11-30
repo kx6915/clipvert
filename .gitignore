@@ -8,3 +8,7 @@ clips/
 *.ass
 *.srt
 .DS_Store
+!demo/*.mp4
+!demo/*.png
+!demo/*.srt
+!demo/*.json

@@ -10,6 +10,20 @@ python -m clipvert "https://www.youtube.com/watch?v=..." --clips 3
 # → clips/clip_01_42s.mp4 + .srt + clips.json
 ```
 
+## 演示
+
+一段 95 秒的中文演讲，一条命令出 3 条竖屏片（whisper `base`，CPU 上约 65 秒）：
+
+![demo clip](demo/poster.png)
+
+| 片 | 标题 | 时间 | 长度 |
+|---|---|---|---|
+| [clip_01](demo/clip_01_0s.mp4) | 大家好欢迎来到今天的分享先问大家一个问题 | 0.0s–26.7s | 26.7s |
+| clip_02 | 头直接讲结果不要浮电观众没有耐心听你讲钱 | 36.8s–60.5s | 23.7s |
+| clip_03 | 3秒决定生死甚至一下子就把你抓住了这就是 | 60.6s–91.7s | 31.1s |
+
+演示说明：原片是 AI 语音生成的中文演讲（非真人实拍），仅用于展示流水线；字幕已自动转简体。`base` 模型偶有听错（如“铺垫”听成“浮电”），想要更准可用 `--model small`。完整清单见 [demo/clips.json](demo/clips.json)。
+
 ## 它怎么找好片段
 
 没有云端大模型，也不用把整段视频都下载下来：
@@ -28,6 +42,7 @@ python -m clipvert <链接或本地文件> [选项]
   --min-len 30    最短片长秒数（默认 30）
   --max-len 60    最长片长秒数（默认 60）
   --lang zh       转录语言，如 zh（默认自动识别）
+  --script hans   中文字形：hans（简体，默认，自动转换）或 hant（保留繁体）
   --model base    whisper 模型：tiny/base/small/medium/large-v3（默认 base）
   --out clips     输出目录（默认 ./clips）
   --keep-work     保留中间文件（音频、ASS 字幕）
@@ -54,7 +69,7 @@ python -m clipvert <链接或本地文件> [选项]
 ## 诚实说明
 
 - 选段是信号打分，不是读心术：安静的深度访谈、纯音乐、没有对白的视频，出片效果会打折。
-- Whisper `tiny` 模型中文质量一般，`base` 起步；长视频（1 小时以上）转录在 CPU 上需要几分钟。
+- Whisper 常把中文普通话听成繁体字：默认已自动转简体（`--script hant` 可保留繁体）。`tiny` 模型中文质量一般，`base` 起步；长视频（1 小时以上）转录在 CPU 上需要几分钟。
 - YouTube 链接在服务器 / 机房 IP 上可能触发机器人验证（`Sign in to confirm you're not a bot`）：本机使用没问题；在服务器上跑请用 `--cookies-from-browser` 传入你浏览器里 YouTube 的 cookies，或先用本地文件。
 - 请只处理你有权使用的视频，遵守平台的服务条款。
 
