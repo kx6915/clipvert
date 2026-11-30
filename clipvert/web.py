@@ -50,7 +50,7 @@ def _worker() -> None:
 WORKER.start()
 
 
-def _new_job(source: str, params: dict) -> dict:
+def _new_job(source: str, params: dict, enqueue: bool = True) -> dict:
     job_id = uuid.uuid4().hex[:10]
     job_dir = JOBS_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +61,8 @@ def _new_job(source: str, params: dict) -> dict:
         "clips": [], "error": None, "created": time.time(),
     }
     JOBS[job_id] = job
-    WORK.put(job)
+    if enqueue:
+        WORK.put(job)
     return job
 
 
@@ -143,15 +144,18 @@ async def create_job(
     file: UploadFile | None = File(None),
 ):
     if file is not None and file.filename:
-        job = _new_job("upload", {"clips": clips, "min_len": min_len,
-                                  "max_len": max_len, "lang": lang or None,
-                                  "model": model, "script": script})
+        # Save the upload BEFORE queueing: the worker starts the instant
+        # the job hits the queue, and would otherwise see source="upload".
+        job = _new_job("", {"clips": clips, "min_len": min_len,
+                            "max_len": max_len, "lang": lang or None,
+                            "model": model, "script": script}, enqueue=False)
         dest = Path(job["dir"]) / "work" / f"upload_{Path(file.filename).name}"
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("wb") as f:
             while chunk := await file.read(1024 * 1024):
                 f.write(chunk)
         job["source"] = str(dest)
+        WORK.put(job)
         return {"id": job["id"], "status": job["status"]}
     if not source.strip():
         return {"error": "请粘贴视频链接或上传一个视频文件"}
