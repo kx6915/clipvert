@@ -1,14 +1,42 @@
 # ClipVert · 竖剪
 
-**粘贴链接，2 分钟出竖屏字幕切片。免费、本地、中文优先。**
+![ClipVert demo: one command in, three vertical clips out](assets/demo.gif)
 
-ClipVert 把长视频（YouTube / Twitch / Kick 链接，或你自己的 MP4）切成带字幕的 9:16 竖屏片段，配标题和文案。全部在你自己的机器上跑：不用注册、不用订阅、不上传。
+**No API key. No LLM. 823 lines of Python. One command turns a long video into vertical clips with word-by-word highlighted captions — all on your own machine.**
 
 ```bash
+git clone https://github.com/kx6915/clipvert.git
+cd clipvert
 pip install -r requirements.txt
-python -m clipvert "https://www.youtube.com/watch?v=..." --clips 3
-# → clips/clip_01_42s.mp4 + .srt + clips.json
+python -m clipvert podcast.mp4 --clips 3
+# → clips/clip_01_*.mp4 + .srt + clips.json
 ```
+
+Needs Python 3.10+ and FFmpeg on your PATH. No account, no subscription, nothing uploaded.
+
+## How it differs from AutoClip
+
+[AutoClip](https://github.com/zhouxiaoka/autoclip) is the full-featured choice: an LLM picks the moments, tracks the speaker, writes covers, titles and hashtags, and ships a desktop app. ClipVert is the minimalist one: no account, no key, no cloud. It scores moments from the audio signal alone (speech density + loudness jumps + hook words), transcribes locally with Whisper, and the whole thing is 823 lines you can read in one sitting. Pick AutoClip for the full studio; pick ClipVert when you want the smallest tool that does the job.
+
+## 中文
+
+**不用 Key，不用大模型，823 行代码，一条命令把中文长视频切成带逐词字幕的竖屏片。全程本地。**
+
+ClipVert 把长视频（YouTube / Twitch / Kick 链接，或你自己的 MP4）切成带字幕的 9:16 竖屏片段。全部在你自己的机器上跑：不用注册、不用订阅、不上传。
+
+```bash
+git clone https://github.com/kx6915/clipvert.git
+cd clipvert
+pip install -r requirements.txt
+python -m clipvert podcast.mp4 --clips 3
+# → clips/clip_01_*.mp4 + .srt + clips.json
+```
+
+需要 Python 3.10+，FFmpeg 在 PATH 里。
+
+## 跟 AutoClip 的区别
+
+[AutoClip](https://github.com/zhouxiaoka/autoclip) 是功能最全的选择：大模型选段、追踪说话人、写封面标题话题标签，还有桌面端。ClipVert 是极简选择：不用账号、不用 Key、不用云端，纯信号打分选段、本地 Whisper 转录，823 行代码一眼能看完。要全套工作室选 AutoClip；只要一个最小够用的工具，选 ClipVert。
 
 ## 演示
 
